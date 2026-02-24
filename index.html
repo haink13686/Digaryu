@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ဒိဂါယု - Cloud Booking System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Pyidaungsu:wght@400;700&display=swap');
+        body { font-family: 'Pyidaungsu', sans-serif; background-color: #f8fafc; }
+        .tab-active { color: #059669; border-bottom: 4px solid #059669; font-weight: bold; }
+        .hidden { display: none !important; }
+        .glass-card { background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(10px); }
+    </style>
+</head>
+<body class="text-slate-800 antialiased">
+
+    <!-- Loading Screen -->
+    <div id="loader" class="fixed inset-0 bg-white z-[100] flex flex-col items-center justify-center">
+        <div class="w-16 h-16 border-4 border-emerald-600 border-t-transparent rounded-full animate-spin"></div>
+        <p class="mt-4 text-emerald-800 font-bold animate-pulse">Cloud Database ချိတ်ဆက်နေသည်...</p>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="bg-white shadow-md sticky top-0 z-50">
+        <div class="max-w-5xl mx-auto flex h-16">
+            <button onclick="switchTab('booking')" id="nav-booking" class="flex-1 flex items-center justify-center gap-2 tab-active transition-all">
+                <i class="fas fa-calendar-plus text-lg"></i> <span class="hidden sm:inline">Booking တင်ရန်</span>
+            </button>
+            <button onclick="switchTab('admin')" id="nav-admin" class="flex-1 flex items-center justify-center gap-2 text-slate-400 transition-all">
+                <i class="fas fa-user-shield text-lg"></i> <span class="hidden sm:inline">Admin Panel</span>
+            </button>
+        </div>
+    </nav>
+
+    <header class="bg-emerald-700 text-white pt-10 pb-20 px-6 text-center">
+        <h1 id="header-clinic-name" class="text-3xl font-bold mb-2">ဒိဂါယု တိုင်းရင်းဆေးခန်း</h1>
+        <div class="flex items-center justify-center gap-2 text-emerald-100 opacity-80">
+            <i class="fas fa-cloud"></i>
+            <span class="text-sm">Universal Cloud Sync Enabled</span>
+        </div>
+    </header>
+
+    <main class="max-w-5xl mx-auto p-4 md:p-8 -mt-12">
+        <!-- PATIENT BOOKING TAB -->
+        <section id="view-booking" class="space-y-6">
+            <div id="booking-form-card" class="bg-white p-8 rounded-[2rem] shadow-2xl max-w-lg mx-auto border border-emerald-50">
+                <div class="text-center mb-8">
+                    <div class="w-20 h-20 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-user-md text-4xl"></i>
+                    </div>
+                    <h2 class="text-2xl font-bold text-slate-700">ဆေးခန်းပြသရန် ဘိုကင်ယူပါ</h2>
+                    <p class="text-slate-400 text-sm mt-1">အချက်အလက်များကို မှန်ကန်စွာဖြည့်ပါ</p>
+                </div>
+                
+                <div class="space-y-5">
+                    <div class="relative">
+                        <i class="fas fa-user absolute left-4 top-1/2 -translate-y-1/2 text-emerald-500"></i>
+                        <input type="text" id="pName" class="w-full pl-12 pr-4 py-4 bg-slate-50 rounded-2xl border-2 border-transparent focus:border-emerald-500 focus:bg-white outline-none transition-all" placeholder="လူနာအမည်">
+                    </div>
+                    <div class="relative">
+                        <i class="fas fa-phone absolute left-4 top-1/2 -translate-y-1/2 text-emerald-500"></i>
+                        <input type="tel" id="pPhone" class="w-full pl-12 pr-4 py-4 bg-slate-50 rounded-2xl border-2 border-transparent focus:border-emerald-500 focus:bg-white outline-none transition-all" placeholder="ဖုန်းနံပါတ် (၀၉...)">
+                    </div>
+                    <div class="relative">
+                        <i class="fas fa-calendar-day absolute left-4 top-1/2 -translate-y-1/2 text-emerald-500"></i>
+                        <input type="date" id="pDate" class="w-full pl-12 pr-4 py-4 bg-slate-50 rounded-2xl border-2 border-transparent focus:border-emerald-500 focus:bg-white outline-none transition-all">
+                    </div>
+                    <button onclick="submitBooking()" id="btnSubmit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-4 rounded-2xl font-bold text-lg shadow-lg hover:shadow-emerald-200 transition-all active:scale-95">
+                        ဘိုကင်ရယူမည်
+                    </button>
+                </div>
+            </div>
+
+            <div id="ticket-area" class="hidden">
+                <div class="bg-slate-900 text-white p-10 rounded-[2.5rem] text-center shadow-2xl max-w-sm mx-auto relative overflow-hidden">
+                    <div class="absolute top-0 left-0 w-full h-2 bg-emerald-500"></div>
+                    <p class="text-emerald-400 text-xs font-bold uppercase mb-6 tracking-widest">Booking Confirmed</p>
+                    <div class="text-slate-500 text-xs mb-1">သင့်၏ အလှည့်နံပါတ်မှာ</div>
+                    <h3 id="ticketQNo" class="text-8xl font-black mb-4 text-white">#00</h3>
+                    <div class="bg-white/10 p-4 rounded-2xl inline-block mb-6">
+                        <p id="ticketDate" class="text-emerald-300 font-bold"></p>
+                    </div>
+                    <div class="border-t border-white/10 pt-6">
+                        <p id="ticketName" class="font-bold text-xl mb-8 text-emerald-50"></p>
+                        <button onclick="resetForm()" class="bg-emerald-600 w-full py-4 rounded-xl font-bold hover:bg-emerald-700 transition-colors">နောက်တစ်ဦးအတွက် စာရင်းသွင်းရန်</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ADMIN PANEL TAB -->
+        <section id="view-admin" class="hidden space-y-6">
+            <div id="admin-login" class="bg-white p-10 rounded-[2rem] shadow-xl max-w-sm mx-auto text-center border">
+                <div class="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-6 text-slate-400">
+                    <i class="fas fa-lock text-2xl"></i>
+                </div>
+                <h2 class="font-bold text-xl mb-6 text-slate-700">Admin Login</h2>
+                <input type="password" id="adminKey" class="w-full p-4 bg-slate-50 rounded-2xl mb-4 text-center outline-none border-2 border-transparent focus:border-emerald-500" placeholder="စကားဝှက်">
+                <button onclick="tryLogin()" class="w-full bg-slate-900 text-white py-4 rounded-2xl font-bold hover:bg-black transition-colors">ဝင်ရောက်မည်</button>
+            </div>
+
+            <div id="admin-panel" class="hidden space-y-6">
+                <!-- Admin Settings Modal Trigger -->
+                <div class="flex justify-end">
+                    <button onclick="toggleSettingsModal(true)" class="bg-white text-slate-600 px-4 py-2 rounded-xl shadow-sm border hover:bg-slate-50 text-sm font-bold flex items-center gap-2">
+                        <i class="fas fa-cog"></i> ဆေးခန်းအချက်အလက်ပြင်ရန်
+                    </button>
+                </div>
+
+                <!-- Admin Dashboard Header -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="bg-white p-6 rounded-3xl shadow-sm border-l-8 border-amber-500 flex items-center justify-between">
+                        <div>
+                            <p class="text-slate-400 text-xs font-bold mb-1">စောင့်ဆိုင်း</p>
+                            <h4 id="statWait" class="text-4xl font-black text-slate-700">0</h4>
+                        </div>
+                        <i class="fas fa-clock text-amber-500 text-2xl opacity-20"></i>
+                    </div>
+                    <div class="bg-emerald-600 p-6 rounded-3xl shadow-xl text-white flex items-center justify-between">
+                        <div>
+                            <p class="text-emerald-200 text-xs font-bold mb-1">ခေါ်ယူထားဆဲ</p>
+                            <h4 id="statCall" class="text-4xl font-black">#--</h4>
+                        </div>
+                        <i class="fas fa-bullhorn text-white text-2xl opacity-30"></i>
+                    </div>
+                    <div class="bg-white p-6 rounded-3xl shadow-sm border-l-8 border-slate-300 flex items-center justify-between">
+                        <div>
+                            <p class="text-slate-400 text-xs font-bold mb-1">ပြီးစီး</p>
+                            <h4 id="statDone" class="text-4xl font-black text-slate-700">0</h4>
+                        </div>
+                        <i class="fas fa-check-double text-slate-300 text-2xl opacity-20"></i>
+                    </div>
+                </div>
+
+                <!-- Filters & Controls -->
+                <div class="bg-white p-4 rounded-3xl shadow-sm border flex flex-col md:flex-row gap-4 items-center justify-between">
+                    <div class="flex items-center bg-emerald-50 px-4 py-2 rounded-2xl w-full md:w-auto">
+                        <i class="fas fa-calendar-alt text-emerald-600 mr-3"></i>
+                        <input type="date" id="filterDate" class="bg-transparent border-none outline-none font-bold text-emerald-800">
+                    </div>
+                    <div class="flex gap-2 w-full md:w-auto">
+                        <button onclick="location.reload()" class="flex-1 md:flex-none bg-slate-100 text-slate-600 px-6 py-3 rounded-2xl font-bold text-sm hover:bg-slate-200"><i class="fas fa-sync-alt mr-2"></i>Refresh</button>
+                        <button onclick="logoutAdmin()" class="flex-1 md:flex-none bg-red-50 text-red-600 px-6 py-3 rounded-2xl font-bold text-sm hover:bg-red-100">Logout</button>
+                    </div>
+                </div>
+
+                <!-- Table Content -->
+                <div class="bg-white rounded-[2rem] shadow-sm border overflow-hidden">
+                    <div class="p-6 border-b bg-slate-50/50 flex justify-between items-center">
+                        <h3 class="font-bold flex items-center gap-2">
+                            <i class="fas fa-list-ol text-emerald-600"></i>
+                            ယနေ့လူနာစာရင်း
+                        </h3>
+                        <div id="listCount" class="bg-emerald-600 text-white px-4 py-1 rounded-full text-xs font-bold">0</div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead class="bg-slate-50 text-slate-400 text-[10px] font-bold uppercase tracking-widest">
+                                <tr>
+                                    <th class="p-6">နံပါတ်</th>
+                                    <th class="p-6">လူနာအချက်အလက်</th>
+                                    <th class="p-6 text-right">လုပ်ဆောင်ချက်</th>
+                                </tr>
+                            </thead>
+                            <tbody id="adminPatientTable" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                        <div id="noData" class="p-20 text-center text-slate-300">
+                            <i class="fas fa-calendar-times text-5xl mb-4 opacity-10"></i>
+                            <p class="font-medium">ရွေးချယ်ထားသော ရက်စွဲတွင် ဘိုကင်မရှိသေးပါ။</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Clinic Settings Modal -->
+    <div id="settingsModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[150] flex items-center justify-center p-4 hidden">
+        <div class="bg-white w-full max-w-md rounded-[2.5rem] shadow-2xl overflow-hidden">
+            <div class="p-8 border-b flex justify-between items-center bg-slate-50">
+                <h3 class="font-bold text-xl text-slate-700">ဆေးခန်းအချက်အလက်များ</h3>
+                <button onclick="toggleSettingsModal(false)" class="text-slate-400 hover:text-slate-600"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="p-8 space-y-6">
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">ဆေးခန်းအမည်</label>
+                    <input type="text" id="inputClinicName" class="w-full p-4 bg-slate-100 rounded-2xl border-2 border-transparent focus:border-emerald-500 outline-none transition-all" placeholder="ဆေးခန်းအမည်">
+                </div>
+                <button onclick="saveClinicSettings()" id="btnSaveSettings" class="w-full bg-emerald-600 text-white py-4 rounded-2xl font-bold shadow-lg shadow-emerald-100 hover:bg-emerald-700 transition-all">
+                    သိမ်းဆည်းမည်
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="fixed bottom-10 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-8 py-4 rounded-2xl shadow-2xl opacity-0 transition-all z-[200] pointer-events-none font-bold"></div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Environment Config
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'digaryu-cloud-v1';
+        
+        let db, auth, user, allPatients = [];
+
+        async function init() {
+            try {
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                // Authentication (Rule 3)
+                const initAuth = async () => {
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+                };
+
+                onAuthStateChanged(auth, (u) => {
+                    user = u;
+                    if (user) {
+                        document.getElementById('loader').classList.add('hidden');
+                        checkLoginStatus();
+                        startSync();
+                    }
+                });
+
+                await initAuth();
+
+                // Setup UI Dates
+                const today = new Date().toISOString().split('T')[0];
+                document.getElementById('pDate').value = today;
+                document.getElementById('pDate').min = today;
+                document.getElementById('filterDate').value = today;
+                document.getElementById('filterDate').onchange = () => render();
+
+            } catch (err) { console.error("Initialization Failed:", err); }
+        }
+
+        // Keep Admin Logged In on Refresh (Rule: Session Storage)
+        function checkLoginStatus() {
+            if (sessionStorage.getItem('isAdmin') === 'true') {
+                document.getElementById('admin-login').classList.add('hidden');
+                document.getElementById('admin-panel').classList.remove('hidden');
+            }
+        }
+
+        // Real-time Cloud Sync
+        function startSync() {
+            if (!user) return;
+            
+            // 1. Bookings Sync
+            const bookingsRef = collection(db, 'artifacts', appId, 'public', 'data', 'bookings');
+            onSnapshot(bookingsRef, (snap) => {
+                allPatients = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                render();
+            }, (err) => showToast("Data Sync Error", true));
+
+            // 2. Clinic Info Sync (New)
+            const settingsRef = doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'clinicInfo');
+            onSnapshot(settingsRef, (docSnap) => {
+                if (docSnap.exists()) {
+                    const data = docSnap.data();
+                    document.getElementById('header-clinic-name').innerText = data.name || "ဆေးခန်းအမည်";
+                    document.getElementById('inputClinicName').value = data.name || "";
+                }
+            });
+        }
+
+        // Settings Functions
+        window.toggleSettingsModal = (show) => {
+            document.getElementById('settingsModal').classList.toggle('hidden', !show);
+        };
+
+        window.saveClinicSettings = async () => {
+            const newName = document.getElementById('inputClinicName').value.trim();
+            if (!newName) return showToast("အမည်ထည့်သွင်းပါ", true);
+
+            const btn = document.getElementById('btnSaveSettings');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner animate-spin"></i>';
+
+            try {
+                const settingsRef = doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'clinicInfo');
+                await setDoc(settingsRef, { name: newName }, { merge: true });
+                showToast("ဆေးခန်းအချက်အလက် ပြင်ဆင်ပြီးပါပြီ");
+                toggleSettingsModal(false);
+            } catch (e) {
+                showToast("ပြင်ဆင်၍ မရပါ", true);
+            } finally {
+                btn.disabled = false;
+                btn.innerText = "သိမ်းဆည်းမည်";
+            }
+        };
+
+        window.submitBooking = async () => {
+            const name = document.getElementById('pName').value.trim();
+            const phone = document.getElementById('pPhone').value.trim();
+            const date = document.getElementById('pDate').value;
+            
+            if (!name || !date) return showToast("အချက်အလက် အပြည့်အစုံ ဖြည့်စွက်ပါ", true);
+
+            const btn = document.getElementById('btnSubmit');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner animate-spin mr-2"></i>ခေတ္တစောင့်ပါ...';
+
+            // Calculate Q Number (In-Memory for speed and Rule 2)
+            const countForDay = allPatients.filter(p => p.date === date).length;
+            const qNo = countForDay + 1;
+
+            try {
+                const data = {
+                    qNo,
+                    name,
+                    phone: phone || '-',
+                    date,
+                    status: 'waiting',
+                    createdAt: Date.now()
+                };
+                
+                await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'bookings'), data);
+                
+                // Show Ticket
+                document.getElementById('ticketQNo').innerText = "#" + String(qNo).padStart(2, '0');
+                document.getElementById('ticketDate').innerText = "Date: " + date;
+                document.getElementById('ticketName').innerText = name;
+                document.getElementById('booking-form-card').classList.add('hidden');
+                document.getElementById('ticket-area').classList.remove('hidden');
+                showToast("ဘိုကင်တင်ခြင်း အောင်မြင်ပါသည်");
+                
+            } catch (e) {
+                showToast("ဘိုကင်တင်၍ မရနိုင်ပါ။ အင်တာနက် စစ်ဆေးပါ။", true);
+            } finally {
+                btn.disabled = false;
+                btn.innerText = "ဘိုကင်ရယူမည်";
+            }
+        };
+
+        window.render = () => {
+            const filterDate = document.getElementById('filterDate').value;
+            // Filter in memory (Rule 2)
+            const list = allPatients.filter(p => p.date === filterDate).sort((a,b) => a.qNo - b.qNo);
+            const calling = list.find(p => p.status === 'calling');
+            
+            document.getElementById('statWait').innerText = list.filter(p => p.status === 'waiting').length;
+            document.getElementById('statCall').innerText = calling ? "#" + String(calling.qNo).padStart(2, '0') : "#--";
+            document.getElementById('statDone').innerText = list.filter(p => p.status === 'done').length;
+            document.getElementById('listCount').innerText = list.length;
+
+            const table = document.getElementById('adminPatientTable');
+            table.innerHTML = list.map(p => `
+                <tr class="transition-colors ${p.status === 'calling' ? 'bg-emerald-50' : 'hover:bg-slate-50'}">
+                    <td class="p-6 font-black text-2xl text-emerald-600">#${String(p.qNo).padStart(2, '0')}</td>
+                    <td class="p-6">
+                        <div class="font-bold text-slate-700">${p.name}</div>
+                        <div class="text-xs text-slate-400 mt-1"><i class="fas fa-phone-alt mr-1"></i> ${p.phone}</div>
+                        <div class="mt-2">
+                             ${p.status === 'waiting' ? '<span class="bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full text-[10px] font-bold">စောင့်ဆိုင်း</span>' : ''}
+                             ${p.status === 'calling' ? '<span class="bg-emerald-600 text-white px-2 py-0.5 rounded-full text-[10px] font-bold animate-pulse">ခေါ်ဆိုနေဆဲ</span>' : ''}
+                             ${p.status === 'done' ? '<span class="bg-slate-200 text-slate-500 px-2 py-0.5 rounded-full text-[10px] font-bold">ပြီးစီး</span>' : ''}
+                        </div>
+                    </td>
+                    <td class="p-6 text-right space-x-2">
+                        ${p.status === 'waiting' ? `<button onclick="updateStatus('${p.id}', 'calling')" class="bg-emerald-600 text-white px-4 py-2 rounded-xl text-xs font-bold shadow-md hover:bg-emerald-700">Call</button>` : ''}
+                        ${p.status === 'calling' ? `<button onclick="updateStatus('${p.id}', 'done')" class="bg-slate-900 text-white px-4 py-2 rounded-xl text-xs font-bold shadow-md hover:bg-black">Finish</button>` : ''}
+                        <button onclick="deleteBooking('${p.id}')" class="text-slate-300 hover:text-red-500 transition-colors p-2"><i class="fas fa-trash-alt"></i></button>
+                    </td>
+                </tr>
+            `).join('');
+            
+            document.getElementById('noData').classList.toggle('hidden', list.length > 0);
+        };
+
+        window.updateStatus = async (id, status) => {
+            try {
+                await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'bookings', id), { status });
+            } catch (err) { showToast("Error Updating Status", true); }
+        };
+
+        window.deleteBooking = async (id) => {
+            if (confirm("ဤဘိုကင်ကို ဖျက်ရန် သေချာပါသလား?")) {
+                try {
+                    await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'bookings', id));
+                    showToast("ဖျက်ပြီးပါပြီ");
+                } catch (err) { showToast("Error Deleting", true); }
+            }
+        };
+
+        window.tryLogin = () => {
+            const key = document.getElementById('adminKey').value;
+            if (key === "123") { // Password is 123
+                sessionStorage.setItem('isAdmin', 'true');
+                document.getElementById('admin-login').classList.add('hidden');
+                document.getElementById('admin-panel').classList.remove('hidden');
+                showToast("Admin Panel သို့ ဝင်ရောက်ပြီးပါပြီ");
+                document.getElementById('adminKey').value = "";
+            } else {
+                showToast("စကားဝှက် မှားယွင်းနေပါသည်", true);
+            }
+        };
+
+        window.logoutAdmin = () => {
+            sessionStorage.removeItem('isAdmin');
+            location.reload();
+        };
+
+        window.switchTab = (tab) => {
+            document.getElementById('view-booking').classList.toggle('hidden', tab !== 'booking');
+            document.getElementById('view-admin').classList.toggle('hidden', tab !== 'admin');
+            document.getElementById('nav-booking').classList.toggle('tab-active', tab === 'booking');
+            document.getElementById('nav-admin').classList.toggle('tab-active', tab === 'admin');
+            if (tab === 'booking') resetForm();
+        };
+
+        window.resetForm = () => {
+            document.getElementById('pName').value = "";
+            document.getElementById('pPhone').value = "";
+            document.getElementById('booking-form-card').classList.remove('hidden');
+            document.getElementById('ticket-area').classList.add('hidden');
+        };
+
+        function showToast(msg, isError = false) {
+            const t = document.getElementById('toast');
+            t.innerText = msg;
+            t.className = `fixed bottom-10 left-1/2 -translate-x-1/2 ${isError ? 'bg-red-600' : 'bg-slate-900'} text-white px-8 py-4 rounded-2xl shadow-2xl opacity-100 transition-all z-[200] font-bold scale-100`;
+            setTimeout(() => {
+                t.classList.replace('opacity-100', 'opacity-0');
+                t.classList.add('scale-90');
+            }, 3000);
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
